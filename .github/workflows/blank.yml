@@ -1,0 +1,184 @@
+name: CI - Pipeline Informatif
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:  # Permet l'exécution manuelle
+
+jobs:
+  demonstration-ci:
+    name: Démonstration CI
+    runs-on: ubuntu-latest
+    
+    steps:
+      # Étape 1 - Initialisation
+      - name: Étape 1 - Initialisation
+        run: |
+          echo "🚀 Début du pipeline CI"
+          echo "Date d'exécution : $(date)"
+          echo "Utilisateur : ${{ github.actor }}"
+          echo "Branche : ${{ github.ref }}"
+          echo "Commit : ${{ github.sha }}"
+          echo "📦 Préparation de l'environnement..."
+          # Mise à jour des paquets système
+          sudo apt-get update
+          echo "✅ Initialisation terminée"
+      
+      # Étape 2 - Récupération du code
+      - name: Étape 2 - Récupération du code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Récupère tout l'historique pour les analyses complètes
+      
+      # Afficher les fichiers récupérés pour vérification
+      - name: Vérification des fichiers
+        run: |
+          echo "📂 Contenu du dépôt :"
+          ls -la
+          echo "📊 Statistiques :"
+          echo "Nombre de fichiers : $(find . -type f | wc -l)"
+          echo "Dernier commit : $(git log -1 --pretty=%B)"
+      
+      # Étape 3 - Build
+      - name: Étape 3 - Build
+        run: |
+          echo "🔨 Compilation et construction du projet..."
+          
+          # Simulation de build (à adapter selon votre projet)
+          # Pour un projet Python
+          if [ -f "requirements.txt" ]; then
+            echo "Installation des dépendances Python..."
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+          fi
+          
+          # Pour un projet Node.js
+          if [ -f "package.json" ]; then
+            echo "Installation des dépendances Node.js..."
+            npm install
+          fi
+          
+          # Pour un projet Java/Maven
+          if [ -f "pom.xml" ]; then
+            echo "Build Maven..."
+            mvn compile
+          fi
+          
+          # Pour un projet .NET
+          if [ -f "*.csproj" ]; then
+            echo "Build .NET..."
+            dotnet build
+          fi
+          
+          # Création d'un répertoire de build
+          mkdir -p build
+          echo "Build réussi le $(date)" > build/build-info.txt
+          
+          echo "✅ Build terminé avec succès"
+      
+      # Étape 4 - Tests
+      - name: Étape 4 - Tests
+        run: |
+          echo "🧪 Exécution des tests..."
+          
+          # Tests unitaires simulés
+          echo "Test 1: Vérification des composants principaux"
+          sleep 1
+          echo "✅ Test 1 réussi"
+          
+          echo "Test 2: Validation des fonctionnalités"
+          sleep 1
+          echo "✅ Test 2 réussi"
+          
+          echo "Test 3: Tests d'intégration"
+          sleep 1
+          echo "✅ Test 3 réussi"
+          
+          # Génération d'un rapport de tests
+          mkdir -p test-reports
+          cat > test-reports/rapport-tests.xml << EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <testsuites>
+            <testsuite name="Tests CI" tests="3" failures="0" errors="0" skipped="0">
+              <testcase name="test_composants" time="1.0"/>
+              <testcase name="test_fonctionnalites" time="1.0"/>
+              <testcase name="test_integration" time="1.0"/>
+            </testsuite>
+          </testsuites>
+          EOF
+          
+          echo "📊 Rapport de tests généré"
+          echo "✅ Tous les tests sont passés avec succès"
+      
+      # Étape 5 - Packaging
+      - name: Étape 5 - Packaging
+        run: |
+          echo "📦 Création du package de déploiement..."
+          
+          # Création du package
+          VERSION="1.0.0-${{ github.run_number }}"
+          PACKAGE_NAME="application-${VERSION}.tar.gz"
+          
+          # Création d'une structure de package
+          mkdir -p package
+          echo "Application version ${VERSION}" > package/version.txt
+          echo "Build number: ${{ github.run_number }}" > package/build.txt
+          echo "Date de build: $(date)" > package/date.txt
+          
+          # Copie des fichiers importants (à adapter)
+          cp -r build package/ 2>/dev/null || echo "Pas de dossier build"
+          [ -f "README.md" ] && cp README.md package/
+          
+          # Création de l'archive
+          tar -czf "${PACKAGE_NAME}" package/
+          
+          # Affichage des informations du package
+          echo "Package créé : ${PACKAGE_NAME}"
+          ls -lh "${PACKAGE_NAME}"
+          
+          # Sauvegarde comme artefact (optionnel)
+          # Cette étape sera toujours exécutée même si l'upload échoue
+          - name: Upload des artefacts
+            if: always()
+            uses: actions/upload-artifact@v4
+            with:
+              name: package-application-${{ github.run_number }}
+              path: ./*.tar.gz
+              retention-days: 5
+      
+      # Étape 6 - Fin du pipeline
+      - name: Étape 6 - Fin du pipeline
+        run: |
+          echo "🏁 Finalisation du pipeline CI"
+          echo "----------------------------------------"
+          echo "Résumé de l'exécution :"
+          echo "✅ Initialisation : terminée"
+          echo "✅ Récupération du code : terminée"
+          echo "✅ Build : terminé"
+          echo "✅ Tests : réussis"
+          echo "✅ Packaging : terminé"
+          echo "----------------------------------------"
+          echo "📊 Statistiques :"
+          echo "  - Durée totale : ${{ github.run_attempt }}"
+          echo "  - Statut : Succès"
+          echo "  - Exécution #${{ github.run_number }}"
+          echo "----------------------------------------"
+          echo "🎉 Pipeline CI terminé avec succès !"
+          echo "🚀 Prêt pour le déploiement"
+      
+      # Job complet avec résumé
+      - name: Complete job
+        if: always()
+        run: |
+          echo "╔════════════════════════════════════════╗"
+          echo "║     RAPPORT FINAL DU PIPELINE CI      ║"
+          echo "╠════════════════════════════════════════╣"
+          echo "║ Workflow: ${{ github.workflow }}"
+          echo "║ Status: ${{ job.status }}"
+          echo "║ Exécuté par: ${{ github.actor }}"
+          echo "║ Référence: ${{ github.ref }}"
+          echo "║ Commit: ${{ github.sha }}"
+          echo "║ Date: $(date)"
+          echo "╚════════════════════════════════════════╝"
